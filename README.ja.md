@@ -1,13 +1,13 @@
 # ch32fun Nix Flake テンプレート
 
-ch32fun を使用して CH32V003 用のファームウェアをビルド・書き込みするための Nix Flake テンプレートです。
+[ch32fun](https://github.com/cnlohr/ch32fun) を使用してファームウェアをビルド・書き込みするための Nix Flake テンプレートです。
 
 ## 初期化
 
 空のディレクトリでテンプレートを初期化します：
 
 ```bash
-nix flake init -t <リポジトリのパスまたはURL>
+nix flake init -t github:t3u-tsu/ch32fun-flake
 ```
 
 以下のファイルが生成されます：

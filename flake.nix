@@ -76,6 +76,7 @@
 
             shellHook = ''
               export PREFIX="riscv32-none-elf"
+              export MINICHLINK="${minichlink}/bin"
 
               # Copy ch32fun SDK and support files locally for writable access and LSP support
               if [ ! -d ch32fun ]; then

@@ -1,13 +1,13 @@
 # ch32fun Nix Flake Template
 
-A Nix Flake template for building and flashing firmware on CH32V003 microcontrollers using ch32fun.
+A Nix Flake template for building and flashing firmware using [ch32fun](https://github.com/cnlohr/ch32fun).
 
 ## Initialization
 
 Initialize the template in an empty directory:
 
 ```bash
-nix flake init -t <path-to-this-repo-or-git-url>
+nix flake init -t github:t3u-tsu/ch32fun-flake
 ```
 
 This generates:
