@@ -1,0 +1,12 @@
+# Nix / Direnv build products
+result
+.direnv/
+ch32fun
+misc
+
+# Firmware compilation outputs
+*.elf
+*.bin
+*.hex
+*.map
+*.lst
