@@ -48,7 +48,8 @@ make clean
 
 ### 一般的な Linux
 ```bash
-sudo cp misc/99-minichlink.rules /etc/udev/rules.d/
+# `nix develop` 内から実行
+sudo cp "$MINICHLINK/../lib/udev/rules.d/99-minichlink.rules" /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger
 ```
 
