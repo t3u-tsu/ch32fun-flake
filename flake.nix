@@ -10,19 +10,25 @@
     };
   };
 
-  outputs = { self, nixpkgs, flake-utils, ch32fun-src }:
+  outputs =
+    {
+      self,
+      nixpkgs,
+      flake-utils,
+      ch32fun-src,
+    }:
     let
-      # Define templates exported by this flake (points to itself)
       templates.default = {
         path = ./.;
         description = "A minimal ch32fun project template";
       };
 
-      systemOutputs = flake-utils.lib.eachDefaultSystem (system:
+      systemOutputs = flake-utils.lib.eachDefaultSystem (
+        system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          isLinux = pkgs.stdenv.hostPlatform.isLinux;
 
-          # Host tool minichlink for flashing/debugging
           minichlink = pkgs.stdenv.mkDerivation {
             pname = "minichlink";
             version = "unstable";
@@ -30,55 +36,59 @@
             sourceRoot = "source/minichlink";
 
             nativeBuildInputs = [ pkgs.pkg-config ];
-            buildInputs = [ pkgs.libusb1 ]
-              ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.udev ];
+            buildInputs = [ pkgs.libusb1 ] ++ pkgs.lib.optionals isLinux [ pkgs.udev ];
 
-            buildPhase = ''
-              runHook preBuild
-              ${if pkgs.stdenv.isDarwin then "make minichlink" else "make"}
-              runHook postBuild
-            '';
+            makeFlags = [ "VERSION=${ch32fun-src.shortRev or "unknown"}" ];
+            buildFlags = [ "minichlink" ];
 
             installPhase = ''
               runHook preInstall
-              mkdir -p $out/bin
-              cp minichlink $out/bin/
+              install -Dm755 minichlink "$out/bin/minichlink"
 
               if [ -f 99-minichlink.rules ]; then
-                mkdir -p $out/lib/udev/rules.d
-                cp 99-minichlink.rules $out/lib/udev/rules.d/
+                install -Dm644 99-minichlink.rules "$out/lib/udev/rules.d/99-minichlink.rules"
               fi
               runHook postInstall
             '';
+
+            doInstallCheck = true;
+            nativeInstallCheckInputs = pkgs.lib.optionals isLinux [ pkgs.udevCheckHook ];
+
+            meta = {
+              description = "Programmer and debugger for WCH CH32V/CH5xx microcontrollers";
+              homepage = "https://github.com/cnlohr/ch32fun";
+              mainProgram = "minichlink";
+            };
           };
 
           riscv-toolchain = pkgs.pkgsCross.riscv32-embedded.buildPackages.gcc;
         in
         {
+          formatter = pkgs.nixfmt-tree;
+
           packages = {
             inherit minichlink;
             default = minichlink;
           };
 
+          checks = {
+            inherit minichlink;
+          };
+
           devShells.default = pkgs.mkShell {
             name = "ch32fun-devshell";
 
-            nativeBuildInputs = [
+            packages = [
               pkgs.gnumake
               riscv-toolchain
               minichlink
-              pkgs.pkg-config
             ];
-
-            buildInputs = [
-              pkgs.libusb1
-            ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.udev ];
 
             shellHook = ''
               export PREFIX="riscv32-none-elf"
               export MINICHLINK="${minichlink}/bin"
 
-              # Copy ch32fun SDK and support files locally for writable access and LSP support
+              # Copy SDK and support files locally for writable build artifacts and LSP include resolution
               if [ ! -d ch32fun ]; then
                 mkdir -p ch32fun
                 cp -r "${ch32fun-src}/ch32fun/"* ch32fun/
@@ -91,7 +101,7 @@
                 chmod -R +w misc
                 echo "Copied support libraries to ./misc for rv32ec linking."
               fi
-              export CH32FUN=$(pwd)/ch32fun
+              export CH32FUN="$PWD/ch32fun"
 
               echo "=========================================================="
               echo "  ch32fun development environment loaded!"
@@ -103,5 +113,5 @@
         }
       );
     in
-      systemOutputs // { inherit templates; };
+    systemOutputs // { inherit templates; };
 }
